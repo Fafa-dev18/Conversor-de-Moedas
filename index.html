@@ -1,78 +1,409 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="style.css" />
+    
+    <!-- Segurança -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://economia.awesomeapi.com.br; base-uri 'self'; form-action 'self';"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+
+    <title>Conversor de Moedas</title>
+
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>Conversor</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              cream: {
+                50: '#FDFBF7',
+                100: '#F7F5F0',
+                200: '#EFECE4',
+                300: '#E2DDD3',
+              },
+              sage: {
+                50: '#F2F7F4',
+                100: '#E3EDE6',
+                200: '#C7DBCF',
+                500: '#4F755E',
+                600: '#3F604C',
+                700: '#314D3C',
+              },
+              terracotta: {
+                50: '#FCF4F0',
+                100: '#F7E4DC',
+                200: '#EBC3B4',
+                500: '#BD5F43',
+                600: '#A34F35',
+              },
+              slatepastel: {
+                50: '#F3F6F8',
+                100: '#E4EBF0',
+                500: '#5A7285',
+              },
+              charcoal: {
+                700: '#423E3A',
+                800: '#2E2B27',
+                900: '#1F1D1A',
+              },
+            },
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              serif: ['Lora', 'Georgia', 'serif'],
+            },
+            boxShadow: {
+              soft: '0 12px 36px -8px rgba(60, 48, 36, 0.07), 0 4px 16px -4px rgba(60, 48, 36, 0.04)',
+              card: '0 2px 12px -2px rgba(60, 48, 36, 0.05)',
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        background-color: #F7F5F0;
+        color: #2E2B27;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #F7F5F0;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #D9D4C7;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #C4BDAE;
+      }
+
+      .rotate-icon {
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .rotate-icon.active {
+        transform: rotate(180deg);
+      }
+
+      @keyframes softPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.6; transform: scale(0.92); }
+      }
+      .pulse-dot {
+        animation: softPulse 2.5s infinite ease-in-out;
+      }
+
+      input[type=number]::-webkit-inner-spin-button, 
+      input[type=number]::-webkit-outer-spin-button { 
+        -webkit-appearance: none; 
+        margin: 0; 
+      }
+      input[type=number] {
+        -moz-appearance: textfield;
+      }
+    </style>
   </head>
-  <body>
-    <header>
-      <img src="./Assets/logo1_inspyrenet.png" alt="logo" />
-    </header>
-    <main>
-      <div id="div-mom">
-        <h1>Conversor de Moedas</h1>
-        <div class="seletor">
-          <label id="margin-top1">Converter <strong>de</strong></label>
-          <select id="fromSelector">
-            <option value="real">R$ Real brasileiro</option>
-            <option value="dolar">US$ Dólar americano</option>
-            <option value="euro">€ Euro</option>
-            <option value="libra">£ Libra esterlina</option>
-          </select>
+  <body class="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-10 lg:p-12">
+
+    <div class="max-w-4xl mx-auto w-full">
+      
+      <header class="text-center mb-8 md:mb-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage-100/70 border border-sage-200/80 text-sage-700 text-xs font-medium mb-4">
+          <span class="w-2 h-2 rounded-full bg-sage-500 pulse-dot"></span>
+          <span id="headerLiveStatus">Cotações comerciais ao vivo</span>
+          <span class="text-sage-400">•</span>
+          <button id="refreshRatesBtn" title="Atualizar cotações agora" class="hover:text-sage-900 transition-colors flex items-center gap-1">
+            <svg id="refreshIcon" class="w-3.5 h-3.5 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="text-[11px] underline decoration-dotted">atualizar</span>
+          </button>
         </div>
 
-        <div class="seletor">
-          <label>Converter <strong>para</strong></label>
-          <select class="toSelector">
-            <option value="dolar">US$ Dólar americano</option>
-            <option value="euro">€ Euro</option>
-            <option value="libra">£ Libra esterlina</option>
-            <option value="real">R$ Real brasileiro</option>
-          </select>
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-serif font-medium tracking-tight text-charcoal-900 mb-3">
+          Conversor de Moedas
+        </h1>
+        <p class="text-sm sm:text-base text-charcoal-700/80 max-w-lg mx-auto font-normal leading-relaxed">
+          Cotações atualizadas em tempo real com transparência, sem taxas escondidas e com visual calmo.
+        </p>
+      </header>
+
+      <main class="bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-soft border border-cream-300/70 mb-8 transition-all">
+        
+        <div id="statusAlert" class="hidden mb-6 p-3.5 rounded-2xl bg-terracotta-50 border border-terracotta-200/80 text-terracotta-600 text-xs flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span id="statusAlertText">Conexão instável. Exibindo as últimas cotações salvas em cache.</span>
+          </div>
+          <span id="updateTimestamp" class="text-[11px] font-medium text-terracotta-500"></span>
         </div>
 
-        <div class="seletor">
-          <label>Valor</label>
-          <input class="convertvalue" placeholder="R$ 10.000,00" />
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-center">
+          
+          <div class="lg:col-span-5 bg-cream-50/80 rounded-2xl p-5 border border-cream-200 hover:border-sage-200 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <label for="fromSelector" class="text-xs font-semibold uppercase tracking-wider text-charcoal-700/60">
+                Você envia
+              </label>
+              <span id="fromCodeBadge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-cream-200 text-charcoal-800">
+                BRL
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-full bg-white border border-cream-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                <img id="fromFlag" src="./Assets/brasil 2.png" alt="Bandeira Origem" class="w-7 h-7 object-contain" />
+              </div>
+              <div class="flex-grow">
+                <select id="fromSelector" class="w-full bg-transparent font-semibold text-charcoal-900 text-base sm:text-lg focus:outline-none cursor-pointer">
+                  <option value="real">Real Brasileiro (BRL)</option>
+                  <option value="dolar">Dólar Americano (USD)</option>
+                  <option value="euro">Euro (EUR)</option>
+                  <option value="libra">Libra Esterlina (GBP)</option>
+                  <option value="bitcoin">Bitcoin (BTC)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="relative flex items-center">
+                <span id="fromSymbol" class="text-xl sm:text-2xl font-serif text-charcoal-700/50 mr-2 select-none">
+                  R$
+                </span>
+                <input
+                  id="convertvalue"
+                  type="number"
+                  step="any"
+                  min="0"
+                  max="1000000000"
+                  placeholder="0,00"
+                  value="100"
+                  class="convertvalue w-full bg-transparent text-2xl sm:text-3xl font-semibold text-charcoal-900 placeholder-charcoal-700/20 focus:outline-none"
+                />
+                <button id="clearInputBtn" title="Limpar valor" class="text-charcoal-700/30 hover:text-charcoal-700 text-lg px-2 transition-colors">
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-cream-200/70 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-charcoal-700/50 mr-1">Atalhos:</span>
+              <div id="quickChipsContainer" class="flex flex-wrap gap-1.5">
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-1 flex justify-center py-2 lg:py-0">
+            <button
+              id="swapButton"
+              type="button"
+              title="Inverter moedas de origem e destino"
+              class="w-12 h-12 rounded-full bg-cream-100 hover:bg-sage-100 border border-cream-300/80 hover:border-sage-300 text-charcoal-800 hover:text-sage-700 flex items-center justify-center shadow-sm hover:shadow transition-all group focus:outline-none focus:ring-2 focus:ring-sage-500/40"
+            >
+              <svg id="swapIcon" class="w-5 h-5 rotate-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="lg:col-span-5 bg-sage-50/60 rounded-2xl p-5 border border-sage-200/80 hover:border-sage-300 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <label for="toSelector" class="text-xs font-semibold uppercase tracking-wider text-sage-700">
+                Você recebe
+              </label>
+              <span id="toCodeBadge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-sage-200 text-sage-700">
+                USD
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-full bg-white border border-sage-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                <img id="toFlag" src="./Assets/estados-unidos1.png" alt="Bandeira Destino" class="w-7 h-7 object-contain" />
+              </div>
+              <div class="flex-grow">
+                <select id="toSelector" class="toSelector w-full bg-transparent font-semibold text-charcoal-900 text-base sm:text-lg focus:outline-none cursor-pointer">
+                  <option value="dolar" selected>Dólar Americano (USD)</option>
+                  <option value="real">Real Brasileiro (BRL)</option>
+                  <option value="euro">Euro (EUR)</option>
+                  <option value="libra">Libra Esterlina (GBP)</option>
+                  <option value="bitcoin">Bitcoin (BTC)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-baseline justify-between">
+              <div class="overflow-hidden">
+                <p id="resultDisplay" class="pConverted text-2xl sm:text-3xl font-serif font-semibold text-sage-700 truncate tracking-tight">
+                  Carregando...
+                </p>
+                <p id="initialValueSub" class="ptoConvert text-xs text-charcoal-700/60 mt-1">
+                  100,00 BRL =
+                </p>
+              </div>
+
+              <button
+                id="copyResultBtn"
+                title="Copiar valor convertido"
+                class="ml-2 flex-shrink-0 p-2 rounded-xl bg-white hover:bg-sage-100 border border-sage-200 text-sage-600 transition-all flex items-center gap-1 text-xs font-medium shadow-sm hover:shadow"
+              >
+                <svg id="copyIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="copyText" class="hidden sm:inline">Copiar</span>
+              </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-sage-200/60 flex items-center justify-between text-[11px] text-sage-700/80">
+              <span id="rateSummary">1 BRL = 0,1775 USD</span>
+              <span id="inverseRateSummary" class="text-charcoal-700/50">1 USD = 5,6341 BRL</span>
+            </div>
+          </div>
+
         </div>
 
-        <button class="convertbutton">Converter</button>
-
-        <section id="div-son">
-          <div>
-            <img
-              id="real"
-              src="./Assets/brasil 2.png"
-              alt="moeda a converter"
-            />
-            <p class="convertedCurrencyName2">Real</p>
-            <p class="ptoConvert">R$ 00,00</p>
+        <div class="mt-8 pt-6 border-t border-cream-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-xs text-charcoal-700/70">
+            <svg class="w-4 h-4 text-sage-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Conversão instantânea automática ao digitar ou selecionar.</span>
           </div>
 
-          <div>
-            <img id="seta" src="./Assets/pngegg.png" alt="seta" />
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <button
+              id="convertButton"
+              type="button"
+              class="convertbutton w-full sm:w-auto px-6 py-3 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.98] text-white text-sm font-semibold tracking-wide transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-sage-500/40"
+            >
+              <span>Recalcular</span>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </main>
+
+      <section class="mb-10">
+        <div class="flex items-center justify-between mb-4 px-1">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-charcoal-700/70">
+            Cotações comerciais do dia frente ao Real
+          </h2>
+          <span id="lastUpdatedLabel" class="text-xs text-charcoal-700/50">
+            Atualizando...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+          
+          <div class="bg-white rounded-2xl p-4 border border-cream-200/90 shadow-card hover:border-sage-200 transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <img src="./Assets/estados-unidos1.png" alt="USD" class="w-5 h-5 rounded-full object-contain" />
+                <span class="text-xs font-semibold text-charcoal-900">USD</span>
+              </div>
+              <span id="usdPct" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cream-100 text-charcoal-700">
+                ...
+              </span>
+            </div>
+            <div>
+              <p class="text-[11px] text-charcoal-700/60">Dólar Americano</p>
+              <p id="usdRate" class="text-lg font-serif font-semibold text-charcoal-900">R$ ...</p>
+            </div>
           </div>
 
-          <div>
-            <img
-              id="dolarimg"
-              src="./Assets/estados-unidos1.png"
-              alt="moeda a convertida"
-            />
-            <p class="convertedCurrencyName">Dolar</p>
-            <p class="pConverted">$ 00,00</p>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200/90 shadow-card hover:border-sage-200 transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <img src="./Assets/euro.png" alt="EUR" class="w-5 h-5 rounded-full object-contain" />
+                <span class="text-xs font-semibold text-charcoal-900">EUR</span>
+              </div>
+              <span id="eurPct" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cream-100 text-charcoal-700">
+                ...
+              </span>
+            </div>
+            <div>
+              <p class="text-[11px] text-charcoal-700/60">Euro</p>
+              <p id="eurRate" class="text-lg font-serif font-semibold text-charcoal-900">R$ ...</p>
+            </div>
           </div>
-        </section>
-      </div>
-    </main>
+
+          <div class="bg-white rounded-2xl p-4 border border-cream-200/90 shadow-card hover:border-sage-200 transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <img src="./Assets/libra.png" alt="GBP" class="w-5 h-5 rounded-full object-contain" />
+                <span class="text-xs font-semibold text-charcoal-900">GBP</span>
+              </div>
+              <span id="gbpPct" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cream-100 text-charcoal-700">
+                ...
+              </span>
+            </div>
+            <div>
+              <p class="text-[11px] text-charcoal-700/60">Libra Esterlina</p>
+              <p id="gbpRate" class="text-lg font-serif font-semibold text-charcoal-900">R$ ...</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-cream-200/90 shadow-card hover:border-sage-200 transition-all flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <img src="./Assets/bitcoin.png" alt="BTC" class="w-5 h-5 rounded-full object-contain" />
+                <span class="text-xs font-semibold text-charcoal-900">BTC</span>
+              </div>
+              <span id="btcPct" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cream-100 text-charcoal-700">
+                ...
+              </span>
+            </div>
+            <div>
+              <p class="text-[11px] text-charcoal-700/60">Bitcoin</p>
+              <p id="btcRate" class="text-lg font-serif font-semibold text-charcoal-900">R$ ...</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <footer class="pt-6 border-t border-cream-300/60 flex flex-col sm:flex-row items-center justify-between text-xs text-charcoal-700/60 gap-3 text-center sm:text-left">
+        <div>
+          <span>Desenvolvido por </span>
+          <a
+            href="https://github.com/Fafa-Dev18"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold text-charcoal-800 hover:text-sage-700 transition-colors underline decoration-cream-300 hover:decoration-sage-500"
+          >
+            Fafa-Dev18
+          </a>
+        </div>
+        <div class="flex items-center gap-4 text-[11px]">
+          <span>AwesomeAPI</span>
+        </div>
+      </footer>
+
+    </div>
+
+    <script src="script.js"></script>
   </body>
-  <script src="script.js"></script>
 </html>
